@@ -1,6 +1,7 @@
 module Kinu
   class Configuration
     attr_writer :host, :upload_host, :port, :ssl
+    attr_accessor :default_format, :default_quality
 
     def host
       @host

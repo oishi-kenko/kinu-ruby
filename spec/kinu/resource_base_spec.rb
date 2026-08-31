@@ -15,6 +15,13 @@ module Kinu
       end
     end
 
+    after do
+      Kinu.configure do |config|
+        config.default_format = nil
+        config.default_quality = nil
+      end
+    end
+
     describe '#uri' do
       let(:name) { 'user' }
       let(:id) { 1 }
@@ -131,6 +138,157 @@ module Kinu
         end
       end
 
+      context 'when default_format is configured' do
+        before do
+          Kinu.configure do |config|
+            config.default_format = :webp
+          end
+        end
+
+        context 'with width' do
+          let(:geometry) { { width: 100 } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100/#{id}.webp") }
+
+          it 'applies default format' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with explicit format' do
+          let(:geometry) { { width: 100, format: :jpg } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100/#{id}.jpg") }
+
+          it 'prefers explicit format' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with explicit data format' do
+          let(:geometry) { { width: 100, format: :data } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100/#{id}.data") }
+
+          it 'prefers explicit format' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with original' do
+          let(:geometry) { { original: true } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/o=true/#{id}.jpg") }
+
+          it 'does not apply default format' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with middle' do
+          let(:geometry) { { middle: true } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/m=true/#{id}.jpg") }
+
+          it 'does not apply default format' do
+            is_expected.to eq(uri)
+          end
+        end
+      end
+
+      context 'when default_quality is configured' do
+        before do
+          Kinu.configure do |config|
+            config.default_quality = 75
+          end
+        end
+
+        context 'with width' do
+          let(:geometry) { { width: 100 } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100/#{id}.jpg") }
+
+          it 'does not apply default quality to non-webp format' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with explicit webp format' do
+          let(:geometry) { { width: 100, format: :webp } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100,q=75/#{id}.webp") }
+
+          it 'applies default quality' do
+            is_expected.to eq(uri)
+          end
+        end
+      end
+
+      context 'when default_format and default_quality are configured' do
+        before do
+          Kinu.configure do |config|
+            config.default_format = :webp
+            config.default_quality = 75
+          end
+        end
+
+        context 'with width' do
+          let(:geometry) { { width: 100 } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100,q=75/#{id}.webp") }
+
+          it 'applies default format and quality' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with width, height and crop' do
+          let(:geometry) { { width: 100, height: 200, crop: true } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100,h=200,q=75,c=true/#{id}.webp") }
+
+          it 'serializes quality between height and crop' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with explicit quality' do
+          let(:geometry) { { width: 100, quality: 80 } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100,q=80/#{id}.webp") }
+
+          it 'prefers explicit quality' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with explicit format' do
+          let(:geometry) { { width: 100, format: :jpg } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100/#{id}.jpg") }
+
+          it 'applies neither default format nor default quality' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with explicit data format' do
+          let(:geometry) { { width: 100, format: :data } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/w=100/#{id}.data") }
+
+          it 'applies neither default format nor default quality' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with original' do
+          let(:geometry) { { original: true } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/o=true/#{id}.jpg") }
+
+          it 'applies neither default format nor default quality' do
+            is_expected.to eq(uri)
+          end
+        end
+
+        context 'with middle' do
+          let(:geometry) { { middle: true } }
+          let(:uri) { URI::HTTP.build(host: hostname, path: "/images/#{name}/m=true/#{id}.jpg") }
+
+          it 'applies neither default format nor default quality' do
+            is_expected.to eq(uri)
+          end
+        end
+      end
+
       context 'with timestamp' do
         subject { Kinu::ResourceBase.new(name, id).uri(width: 100, timestamp: timestamp) }
 
@@ -171,6 +329,46 @@ module Kinu
 
           it 'has no query' do
             expect(subject.query).to be_nil
+          end
+        end
+      end
+    end
+
+    describe '#path' do
+      let(:name) { 'user' }
+      let(:id) { 1 }
+
+      subject { Kinu::ResourceBase.new(name, id).path(geometry) }
+
+      context 'with width' do
+        let(:geometry) { { width: 100 } }
+
+        it 'returns path' do
+          is_expected.to eq("/images/#{name}/w=100/#{id}.jpg")
+        end
+      end
+
+      context 'when default_format and default_quality are configured' do
+        before do
+          Kinu.configure do |config|
+            config.default_format = :webp
+            config.default_quality = 75
+          end
+        end
+
+        context 'with width' do
+          let(:geometry) { { width: 100 } }
+
+          it 'applies default format and quality' do
+            is_expected.to eq("/images/#{name}/w=100,q=75/#{id}.webp")
+          end
+        end
+
+        context 'with original' do
+          let(:geometry) { { original: true } }
+
+          it 'applies neither default format nor default quality' do
+            is_expected.to eq("/images/#{name}/o=true/#{id}.jpg")
           end
         end
       end

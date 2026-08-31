@@ -106,6 +106,42 @@ module Kinu
       end
     end
 
+    describe '#default_format' do
+      context 'when no configuration' do
+        it 'returns nil' do
+          expect(config.default_format).to be_nil
+        end
+      end
+
+      context 'when set format' do
+        before do
+          config.default_format = :webp
+        end
+
+        it 'returns same format' do
+          expect(config.default_format).to eq(:webp)
+        end
+      end
+    end
+
+    describe '#default_quality' do
+      context 'when no configuration' do
+        it 'returns nil' do
+          expect(config.default_quality).to be_nil
+        end
+      end
+
+      context 'when set quality' do
+        before do
+          config.default_quality = 75
+        end
+
+        it 'returns same quality' do
+          expect(config.default_quality).to eq(75)
+        end
+      end
+    end
+
     describe '#scheme' do
       context 'when no configuration' do
         it 'returns http' do

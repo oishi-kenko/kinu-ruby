@@ -38,6 +38,23 @@ sandbox.uri(width: 280, height: 300) # => #<URI::HTTP https://192.168.99.100:500
 sandbox.attach_to(:foods, 1) # => #<Kinu::Resource:0x007fa4538098b0 @id="1", @name="foods">
 ```
 
+### Default format / quality
+
+```ruby
+Kinu.configure do |c|
+  c.default_format  = :webp # default: nil (falls back to :jpg)
+  c.default_quality = 75    # default: nil (no q= parameter)
+end
+
+resource.uri(width: 280)               # => .../images/foods/w=280,q=75/1.webp
+resource.uri(width: 280, format: :jpg) # => .../images/foods/w=280/1.jpg
+resource.uri(original: true)           # => .../images/foods/o=true/1.jpg
+```
+
+- Explicit `format:` / `quality:` options always take precedence over the defaults.
+- `default_format` is not applied to `original: true` / `middle` URLs.
+- `default_quality` is applied only when the effective format is `:webp`.
+
 ## Development
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.

@@ -11,18 +11,36 @@ module Kinu
 
     def uri(options)
       timestamp      = options.delete(:timestamp)
-      format         = (options.delete(:format) || :jpg)
+      format         = resolve_format(options)
+      apply_default_quality(options, format)
       geometry       = Geometry.new(options)
       build_uri(geometry, format, timestamp)
     end
 
     def path(options)
-      format         = (options.delete(:format) || :jpg)
+      format         = resolve_format(options)
+      apply_default_quality(options, format)
       geometry       = Geometry.new(options)
       build_path(geometry, format)
     end
 
     private
+
+    def resolve_format(options)
+      explicit_format = options.delete(:format)
+      return explicit_format if explicit_format
+      return :jpg if options[:original] || options[:middle]
+
+      Kinu.config.default_format || :jpg
+    end
+
+    def apply_default_quality(options, format)
+      return unless format.to_s == 'webp'
+      return unless options[:quality].nil?
+      return if Kinu.config.default_quality.nil?
+
+      options[:quality] = Kinu.config.default_quality
+    end
 
     def build_path(geometry, format)
       "/images/#{@name}/#{geometry}/#{@id}.#{format}"
