@@ -130,6 +130,50 @@ module Kinu
           is_expected.to eq(uri)
         end
       end
+
+      context 'with timestamp' do
+        subject { Kinu::ResourceBase.new(name, id).uri(width: 100, timestamp: timestamp) }
+
+        context 'when timestamp is a Time' do
+          let(:timestamp) { Time.utc(2020, 1, 1, 12, 0, 0) }
+
+          it 'serializes with to_s' do
+            expect(subject.query).to eq('2020-01-01%2012:00:00%20UTC')
+          end
+        end
+
+        context 'when timestamp is a non-numeric String' do
+          let(:timestamp) { '2020-01-01T12:00:00' }
+
+          it 'keeps the string as-is' do
+            expect(subject.query).to eq(timestamp)
+          end
+        end
+
+        context 'when timestamp is a numeric String' do
+          let(:timestamp) { '1577880000' }
+
+          it 'keeps the string as-is' do
+            expect(subject.query).to eq(timestamp)
+          end
+        end
+
+        context 'when timestamp is an Integer' do
+          let(:timestamp) { 1577880000 }
+
+          it 'serializes with to_s' do
+            expect(subject.query).to eq('1577880000')
+          end
+        end
+
+        context 'when timestamp is nil' do
+          let(:timestamp) { nil }
+
+          it 'has no query' do
+            expect(subject.query).to be_nil
+          end
+        end
+      end
     end
   end
 end

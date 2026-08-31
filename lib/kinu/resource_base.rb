@@ -36,11 +36,7 @@ module Kinu
 
       uri.path  = build_path(geometry, format)
 
-      if !timestamp.nil? && timestamp.respond_to?(:to_i)
-        uri.query = "#{timestamp.to_i}"
-      elsif !timestamp.nil?
-        uri.query = timestamp.to_s
-      end
+      uri.query = timestamp.to_s if timestamp
 
       uri
     end
